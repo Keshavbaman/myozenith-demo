@@ -1,0 +1,7 @@
+Used only by the three design previews. Demo photos; the people are not Myozenith staff or patients. Replace with a real shoot before launch.
+Photos: pexels.com, Pexels License (free, no credit needed). Colours adjusted. The page of each photo is pexels.com/photo/<number>/
+A: hero 5793917, physiotherapy 5793886, chiropractic 5793683, sports 5794059, posture 5793961, home 5793895, room 5793911, arm 5793922
+B: hero 853247, physiotherapy and hands 14797757, chiropractic 37719557, sports 5038827, posture 5036853, home 7551614, reach 5038865, face 5036859, woman 5036848
+C: physiotherapy 20860601, chiropractic 20860604, sports 5038865, posture 1081672, home 20860603, wall 5038883, visit 7551614
+body-front, body-back: assembled from plates 53, 54, 59, 60, 68 and 69 of Dr. Paul Richer, Anatomie artistique, 1890 (public domain, Wikimedia Commons).
+Fonts: Newsreader, Instrument Sans, Instrument Serif, Manrope (SIL Open Font License, Google Fonts), hosted here.

@@ -1,0 +1,9 @@
+Sample photos for the demo. All are CC0 or public domain. Replace with real clinic photos before launch; do not present these people as Myozenith staff or patients.
+calm, plank, reach, arch, runner, shoe: stocksnap.io (CC0). Mat colour changed in the first four.
+rehab: rawpixel.com image 6038567 (CC0)
+shoulder, knee: Wikimedia Commons, "Meaning beyond movement", U.S. Air Force (public domain)
+taping: Wikimedia Commons, Kinesio_taping.jpg, U.S. Air Force (public domain)
+neck: Wikimedia Commons, Kinesio_taping_on_neck.jpg, Tilia (public domain)
+hero, leg, band (and larger copies of shoulder, knee): same Wikimedia Commons series, files 9352743, 9352740, 9352742, 9352738 (public domain). Colours softened. The tape in "neck" was changed from blue to green.
+myozenith-symbol.svg, myozenith-wordmark.svg: the clinic's own logo.
+body-back.webp (sign-in window): assembled from plates of Dr. Paul Richer, Anatomie artistique, 1890 (public domain, Wikimedia Commons).
