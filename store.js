@@ -10,6 +10,8 @@ const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
 /* one running balance per patient: payments minus invoices */
 const bal=(db,pid,upto)=>sum(db.receipts.filter(r=>r.pid==pid&&(!upto||r.date<=upto)),r=>r.amount)-sum(db.invoices.filter(r=>r.pid==pid&&(!upto||r.date<=upto)),r=>r.amount);
 const due=(db,p)=>Math.max(0,-bal(db,p)),credit=(db,p)=>Math.max(0,bal(db,p));
+/* invoice.amount is what the patient pays; invoice.disc is what was taken off, so price = amount + disc */
+const price=i=>i.amount+(i.disc||0);
 /* payments settle the oldest invoice first */
 const paidOf=(db,inv)=>{let m=sum(db.receipts.filter(r=>r.pid==inv.pid),r=>r.amount);for(const i of db.invoices.filter(i=>i.pid==inv.pid).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id)){const x=Math.min(m,i.amount);if(i.id==inv.id)return x;m-=x}return 0};
 const clash=(db,a)=>db.appts.find(b=>b.id!=a.id&&(b.doc==a.doc||db.settings.solo||a.pid&&b.pid==a.pid)&&b.date==a.date&&!b.allDay&&!['Cancelled','Missed'].includes(b.status)&&b.start<a.start+a.dur&&a.start<b.start+b.dur);
@@ -55,10 +57,14 @@ function seed(team){
    const status=k%11==0?'Cancelled':past&&k%13==0?'Missed':past?'Done':'Scheduled';
    const a={id:id(db),kind:'appt',pid,doc:d.id,date,start,dur:k%5==0?45:60,status};if(clash(db,a))continue;db.appts.push(a);
    if(status=='Done'){const v=SERV[team?[0,1,0,2][di]:k%8==0?4:k%3==0?1:0];invoice(db,pid,d.id,date,v[0],v[2],a.id,{cat:v[3]})}}})}
- [[13,1],[14,team?2:1]].forEach(([pid,dc])=>{[-20,-18,-15,-13].forEach(o=>{const a={id:id(db),kind:'appt',pid,doc:dc,date:add(M,o),start:(!team&&pid==14?20:19)*60,dur:60,status:'Done'};if(D(a.date).getDay()==0)a.date=add(a.date,1);db.appts.push(a);invoice(db,pid,dc,a.date,SERV[0][0],1000,a.id)});db.plans.push({id:id(db),pid,doc:dc,date:add(M,-21),name:pid==13?'Neck pain care':'Knee strength',sessions:10,rate:1000})});
+ [[13,1],[14,team?2:1]].forEach(([pid,dc])=>{[-20,-18,-15,-13].forEach(o=>{const a={id:id(db),kind:'appt',pid,doc:dc,date:add(M,o),start:(!team&&pid==14?20:19)*60,dur:60,status:'Done'};if(D(a.date).getDay()==0)a.date=add(a.date,1);db.appts.push(a);invoice(db,pid,dc,a.date,SERV[0][0],1000,a.id)});db.plans.push({id:id(db),pid,doc:dc,date:add(M,-21),name:pid==13?'Neck pain care':'Knee strength',sessions:10,rate:850,disc:150,svc:1})});
+ /* sample package patients get their package discount on every session */
+ const PK=[[13,-21],[14,-21],[2,-14],[6,-7],[8,-14]];PK.forEach(([pid,o])=>db.invoices.filter(i=>i.pid==pid&&i.date>=add(M,o)).forEach(i=>{i.disc=150;i.amount-=150}));
  [...db.invoices].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id).forEach((v,i)=>v.no='INV-'+String(i+1).padStart(4,'0'));
  const modes=['UPI','Cash','Card','UPI','Bank transfer'];
  db.patients.forEach((p,i)=>{const inv=db.invoices.filter(x=>x.pid==p.id);const tot=sum(inv,x=>x.amount);if(!tot)return;
+  /* one patient has paid for the whole package on the first day */
+  if(p.id==13)return void receipt(db,13,add(M,-21),8500,'UPI','Package: Neck pain care');
   const target=[1,1.6,.5,1,.7,1.9,1,1,.4,1.4,1,.8,1.5,.5][i]*tot;let left=Math.round(target/500)*500,j=0;const days=[...new Set(inv.map(x=>x.date))].sort();
   while(left>0){const amt=Math.min(left,j>3?left:[2000,3000,2500,4000][(i+j)%4]);receipt(db,p.id,days[(j*2+i)%days.length],amt,modes[(i+j)%5]);left-=amt;j++}});
  db.receipts.sort((a,b)=>a.date<b.date?-1:1).forEach((r,i)=>r.no='RCT-'+String(i+1).padStart(4,'0'));
@@ -66,7 +72,7 @@ function seed(team){
  if(team)ev(2,add(M,4),'Leave',{allDay:true,kind:'block'});if(team)ev(3,add(M,1),'Half day, 2nd half',{allDay:true,kind:'block'});
  const n={title:'Vivek (new consultation)',phone:'5555501090',start:18*60};ev(1,T,n.title,n);
  db.rx.push({id:id(db),pid:2,doc:1,date:add(M,-7),complaint:'Lower back pain for 3 weeks, worse after sitting',history:'No surgery. Desk job.',findings:'Reduced lumbar flexion, tight hamstrings',plan:'Core activation, hamstring stretches twice daily, review in 1 week'});
- db.plans.push({id:id(db),pid:2,doc:1,date:add(M,-14),name:'Lower back recovery',sessions:12,rate:1000},{id:id(db),pid:6,doc:1,date:add(M,-7),name:'Sciatica relief',sessions:10,rate:1000},{id:id(db),pid:8,doc:team?3:1,date:add(M,-14),name:'After knee replacement',sessions:20,rate:1000});
+ db.plans.push({id:id(db),pid:2,doc:1,date:add(M,-14),name:'Lower back recovery',sessions:12,rate:850,disc:150,svc:1},{id:id(db),pid:6,doc:1,date:add(M,-7),name:'Sciatica relief',sessions:10,rate:850,disc:150,svc:1},{id:id(db),pid:8,doc:team?3:1,date:add(M,-14),name:'After knee replacement',sessions:20,rate:850,disc:150,svc:1});
  [[2,['b-lower','b-hamL'],[8,7,6,5,4,3]],[6,['b-lower','b-glutR'],[9,8,6,5]],[8,['f-kneeR'],[7,6,6,4,3]],[13,['b-neck','b-shR'],[7,6,5]],[14,['f-kneeL'],[6,6,5]]].forEach(([pid,pts,sc])=>sc.forEach((score,i)=>db.pains.push({id:id(db),pid,doc:team&&{8:3,14:2}[pid]||1,date:add(pid>12?add(M,-13):T,-(sc.length-1-i)*3-1),pts:i>3?pts.slice(0,1):pts,score})));
  [[2,[0,1,2,3]],[8,[6,7]]].forEach(([pid,ex])=>db.exPlans.push({id:id(db),pid,doc:team&&pid==8?3:1,date:add(T,-10),items:ex.map(e=>({ex:e,sets:EX[e][2],reps:EX[e][3]}))}));
  db.chats=[{id:1,name:'Vivek',phone:'5555501090',msgs:[['them','Hello, I have a stiff neck. Can I visit the clinic?'],['ai','Hello Vivek, this is the Myozenith assistant. I can help you book a visit. Would you like to see the free times?']]},
@@ -76,5 +82,5 @@ function seed(team){
 let mem;
 const save=db=>{mem=db;try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){return false}};
 const reset=fresh;const load=()=>{try{const x=localStorage.getItem(KEY);if(x)return mem=withStaff(JSON.parse(x))}catch(e){}if(mem)return mem;const db=withStaff(seed());save(db);return db};
-return{COL,loginOf,hash,rnd,KEY,iso,D,add,monday,t12,nice,short,rs,age,id,code,sum,bal,due,credit,paidOf,clash,invoice,receipt,used,left,activePlan,lastVisit,nextVisit,stopped,wa,pack,unpack,EX,media,PLACES,TECH,reset,seed,save,load}})();
+return{price,COL,loginOf,hash,rnd,KEY,iso,D,add,monday,t12,nice,short,rs,age,id,code,sum,bal,due,credit,paidOf,clash,invoice,receipt,used,left,activePlan,lastVisit,nextVisit,stopped,wa,pack,unpack,EX,media,PLACES,TECH,reset,seed,save,load}})();
 if(typeof module!='undefined')module.exports=S;
